@@ -1,0 +1,5 @@
+/* Checklist guide page (guide.html) specific styling */
+
+.guide-celebration-overlay {
+  will-change: opacity, backdrop-filter;
+}

@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Café Note｜不限時咖啡廳地圖</title>
+    <link rel="icon" type="image/png" sizes="64x64" href="/images/favicon.png" />
+    <link rel="shortcut icon" type="image/png" href="/images/favicon.png" />
+    <link rel="apple-touch-icon" href="/images/favicon.png" />
+    <meta name="description" content="台灣不限時、有插座、適合讀書工作的文青咖啡廳探索地圖與遊牧社群筆記。" />
+    <meta property="og:title" content="Café Note｜不限時咖啡廳地圖" />
+    <meta property="og:description" content="台灣不限時、有插座、適合讀書工作的文青咖啡廳探索地圖與遊牧社群筆記。" />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;600;700&family=Noto+Serif+TC:wght@500;700;900&family=Playfair+Display:ital,wght@0,500;0,700;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/css/template.css" />
+    <link rel="stylesheet" href="/css/home.css" />
+    <script>
+      try {
+        var t = sessionStorage.getItem('cafe_note_curtain_transition');
+        if (t && Date.now() - Number(t) < 5000) {
+          document.documentElement.classList.add('curtain-prehold');
+        }
+      } catch (e) {}
+    </script>
+  </head>
+  <body class="bg-[#F7F6F2] text-[#1E1B18] antialiased selection:bg-[#9A4D2B]/15 selection:text-[#1E1B18]">
+    <div id="root"></div>
+    <script type="module" src="/js/home.js"></script>
+  </body>
+</html>

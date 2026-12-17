@@ -1,0 +1,5 @@
+/* Home page (index.html) specific styling */
+
+.home-hero-glow {
+  background: radial-gradient(circle, rgba(116, 138, 176, 0.22) 0%, rgba(236, 238, 239, 0) 72%);
+}

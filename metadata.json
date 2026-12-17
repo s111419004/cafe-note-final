@@ -1,0 +1,6 @@
+{
+  "name": "Café Note｜不限時咖啡廳地圖",
+  "description": "台灣不限時、有插座、適合讀書工作的文青咖啡廳探索地圖與遊牧社群筆記。",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

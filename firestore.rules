@@ -1,0 +1,190 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: deny everything by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidHexColor(color) {
+      return color is string && color.size() == 7 && color.matches('^#[0-9A-Fa-f]{6}$');
+    }
+
+    function isValidSha256Hex(digest) {
+      return digest is string && digest.size() == 64 && digest.matches('^[0-9a-f]{64}$');
+    }
+
+    function isValidImagesList(images) {
+      return images is list
+        && images.size() <= 3
+        && (images.size() < 1 || (images[0] is string && images[0].size() <= 200000))
+        && (images.size() < 2 || (images[1] is string && images[1].size() <= 200000))
+        && (images.size() < 3 || (images[2] is string && images[2].size() <= 200000));
+    }
+
+    function isValidCommunityPost(data) {
+      return data.keys().hasAll([
+          'author',
+          'avatarColor',
+          'content',
+          'cafeTag',
+          'images',
+          'likes',
+          'createdAt',
+          'visibility',
+          'deleteHash'
+        ])
+        && data.keys().hasOnly([
+          'author',
+          'avatarColor',
+          'content',
+          'cafeTag',
+          'images',
+          'likes',
+          'createdAt',
+          'visibility',
+          'deleteHash',
+          'deleteSecret'
+        ])
+        && data.author is string
+        && data.author.size() >= 1
+        && data.author.size() <= 40
+        && isValidHexColor(data.avatarColor)
+        && data.content is string
+        && data.content.size() >= 1
+        && data.content.size() <= 1000
+        && data.cafeTag is string
+        && data.cafeTag.size() >= 1
+        && data.cafeTag.size() <= 80
+        && isValidImagesList(data.images)
+        && data.likes is int
+        && data.likes >= 0
+        && data.likes <= 1000000
+        && data.createdAt is timestamp
+        && data.visibility in ['public', 'deleted']
+        && isValidSha256Hex(data.deleteHash)
+        && (!('deleteSecret' in data) || (data.deleteSecret is string && data.deleteSecret.size() >= 16 && data.deleteSecret.size() <= 128));
+    }
+
+    function isValidCommunityComment(data) {
+      return data.keys().hasAll([
+          'postId',
+          'author',
+          'color',
+          'text',
+          'createdAt',
+          'visibility',
+          'deleteHash'
+        ])
+        && data.keys().hasOnly([
+          'postId',
+          'author',
+          'color',
+          'text',
+          'createdAt',
+          'visibility',
+          'deleteHash',
+          'deleteSecret'
+        ])
+        && isValidId(data.postId)
+        && data.author is string
+        && data.author.size() >= 1
+        && data.author.size() <= 40
+        && isValidHexColor(data.color)
+        && data.text is string
+        && data.text.size() >= 1
+        && data.text.size() <= 400
+        && data.createdAt is timestamp
+        && data.visibility in ['public', 'deleted']
+        && isValidSha256Hex(data.deleteHash)
+        && (!('deleteSecret' in data) || (data.deleteSecret is string && data.deleteSecret.size() >= 16 && data.deleteSecret.size() <= 128));
+    }
+
+    match /community_posts/{postId} {
+      allow get: if isValidId(postId) && resource.data.visibility == 'public';
+      allow list: if resource.data.visibility == 'public';
+      allow create: if isValidId(postId)
+        && isValidCommunityPost(incoming())
+        && incoming().createdAt == request.time
+        && incoming().likes == 0
+        && incoming().visibility == 'public'
+        && !('deleteSecret' in incoming());
+      allow update: if isValidId(postId)
+        && isValidCommunityPost(incoming())
+        && existing().visibility == 'public'
+        && incoming().createdAt == existing().createdAt
+        && incoming().author == existing().author
+        && incoming().avatarColor == existing().avatarColor
+        && incoming().content == existing().content
+        && incoming().cafeTag == existing().cafeTag
+        && incoming().images == existing().images
+        && incoming().deleteHash == existing().deleteHash
+        && (
+          (
+            incoming().visibility == 'public'
+            && !('deleteSecret' in incoming())
+            && incoming().diff(existing()).affectedKeys().hasOnly(['likes'])
+            && (
+              incoming().likes == existing().likes + 1
+              || (existing().likes > 0 && incoming().likes == existing().likes - 1)
+            )
+          )
+          || (
+            incoming().visibility == 'deleted'
+            && incoming().likes == existing().likes
+            && incoming().diff(existing()).affectedKeys().hasOnly(['visibility', 'deleteSecret'])
+            && ('deleteSecret' in incoming())
+            && hashing.sha256(incoming().deleteSecret).toHexString().lower() == existing().deleteHash
+          )
+        );
+      allow delete: if false;
+    }
+
+    match /community_comments/{commentId} {
+      allow get: if isValidId(commentId) && resource.data.visibility == 'public';
+      allow list: if resource.data.visibility == 'public';
+      allow create: if isValidId(commentId)
+        && isValidCommunityComment(incoming())
+        && incoming().createdAt == request.time
+        && incoming().visibility == 'public'
+        && !('deleteSecret' in incoming())
+        && getAfter(/databases/$(database)/documents/community_posts/$(incoming().postId)).data.visibility == 'public';
+      allow update: if isValidId(commentId)
+        && isValidCommunityComment(incoming())
+        && existing().visibility == 'public'
+        && incoming().visibility == 'deleted'
+        && incoming().postId == existing().postId
+        && incoming().author == existing().author
+        && incoming().color == existing().color
+        && incoming().text == existing().text
+        && incoming().createdAt == existing().createdAt
+        && incoming().deleteHash == existing().deleteHash
+        && incoming().diff(existing()).affectedKeys().hasOnly(['visibility', 'deleteSecret'])
+        && ('deleteSecret' in incoming())
+        && hashing.sha256(incoming().deleteSecret).toHexString().lower() == existing().deleteHash;
+      allow delete: if false;
+    }
+
+    match /community_meta/{docId} {
+      allow get, list, create, update: if false;
+      allow delete: if false;
+    }
+
+    match /test/connection {
+      allow get: if true;
+      allow list, write: if false;
+    }
+  }
+}

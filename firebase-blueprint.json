@@ -1,0 +1,153 @@
+{
+  "entities": {
+    "CommunityPost": {
+      "title": "CommunityPost",
+      "description": "A shared cafe exploration note posted in the Café Note community feed.",
+      "type": "object",
+      "properties": {
+        "author": {
+          "type": "string",
+          "description": "Display nickname of the note author.",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "avatarColor": {
+          "type": "string",
+          "description": "Hex color code for the author avatar badge.",
+          "pattern": "^#[0-9A-Fa-f]{6}$",
+          "minLength": 7,
+          "maxLength": 7
+        },
+        "content": {
+          "type": "string",
+          "description": "Main review/note prose shared by the visitor.",
+          "minLength": 1,
+          "maxLength": 1000
+        },
+        "cafeTag": {
+          "type": "string",
+          "description": "Tagged cafe name or keyword.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "images": {
+          "type": "array",
+          "description": "Up to 3 attached compressed image data URLs."
+        },
+        "likes": {
+          "type": "integer",
+          "description": "Total number of likes on the post."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the post was created."
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public", "deleted"],
+          "description": "Visibility scope of the post; soft-deleted by owner using deleteSecret."
+        },
+        "deleteHash": {
+          "type": "string",
+          "description": "SHA-256 hex digest of the author's local per-post delete secret.",
+          "pattern": "^[0-9a-f]{64}$",
+          "minLength": 64,
+          "maxLength": 64
+        },
+        "deleteSecret": {
+          "type": "string",
+          "description": "Secret verified against deleteHash only when transitioning visibility to deleted.",
+          "minLength": 16,
+          "maxLength": 128
+        }
+      },
+      "required": [
+        "author",
+        "avatarColor",
+        "content",
+        "cafeTag",
+        "images",
+        "likes",
+        "createdAt",
+        "visibility",
+        "deleteHash"
+      ]
+    },
+    "CommunityComment": {
+      "title": "CommunityComment",
+      "description": "A reply comment attached to a shared community post.",
+      "type": "object",
+      "properties": {
+        "postId": {
+          "type": "string",
+          "description": "ID of the parent community post.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "author": {
+          "type": "string",
+          "description": "Display nickname of the commenter.",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "color": {
+          "type": "string",
+          "description": "Hex color dot for the commenter.",
+          "pattern": "^#[0-9A-Fa-f]{6}$",
+          "minLength": 7,
+          "maxLength": 7
+        },
+        "text": {
+          "type": "string",
+          "description": "Comment body text.",
+          "minLength": 1,
+          "maxLength": 400
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the comment was posted."
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public", "deleted"],
+          "description": "Visibility scope of the comment; soft-deleted by owner using deleteSecret."
+        },
+        "deleteHash": {
+          "type": "string",
+          "description": "SHA-256 hex digest of the commenter's local per-comment delete secret.",
+          "pattern": "^[0-9a-f]{64}$",
+          "minLength": 64,
+          "maxLength": 64
+        },
+        "deleteSecret": {
+          "type": "string",
+          "description": "Secret verified against deleteHash only when transitioning comment visibility to deleted.",
+          "minLength": 16,
+          "maxLength": 128
+        }
+      },
+      "required": [
+        "postId",
+        "author",
+        "color",
+        "text",
+        "createdAt",
+        "visibility",
+        "deleteHash"
+      ]
+    }
+  },
+  "firestore": {
+    "/community_posts/{postId}": {
+      "schema": { "$ref": "#/entities/CommunityPost" },
+      "description": "Public shared community notes synced across all devices, with SHA-256 hash-verified owner soft delete."
+    },
+    "/community_comments/{commentId}": {
+      "schema": { "$ref": "#/entities/CommunityComment" },
+      "description": "Public comments referencing a post in community_posts, with SHA-256 hash-verified owner soft delete."
+    }
+  }
+}
